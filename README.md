@@ -21,6 +21,36 @@ Android. Le code du prototype n'y sera pas recopié tel quel.
 | `prototype/config.js` | Toutes les valeurs de réglage du prototype (physique, lanceurs, prix, objets) |
 | `prototype/evidence/` | Les captures et les vérifications faites au moment de la construction |
 
+## Le vrai projet (Vite + TypeScript)
+
+```sh
+npm install
+npm run dev        # serveur de dev avec rechargement à chaud
+npm test           # tests (Vitest)
+npm run typecheck  # vérification des types
+npm run build      # version de production dans dist/
+```
+
+`?fresh=1` dans l'adresse ignore la sauvegarde.
+
+| Dossier | Rôle |
+|---------|------|
+| `src/core/` | La logique du jeu, sans DOM, sans dessin, sans son : réglages, lanceurs, physique, déroulé d'un essai, argent, marché, sauvegarde. Tout est testé. |
+| `src/engine/` | Ce qui touche au navigateur : boucle à pas fixe, clavier et tactile, stockage. |
+| `src/render/` | Le dessin sur Canvas 2D : écran 1280×720 mis à l'échelle, caméra, décor, cascadeur, interface. |
+| `src/main.ts` | Relie le tout : les entrées vont au cœur, les événements d'un essai deviennent des effets. |
+| `tests/` | Les tests Vitest. |
+
+Les réglages de départ (`src/core/tuning.ts`) reprennent ceux du prototype. Le cœur ne connaît pas
+le navigateur, ce qui doit faciliter le passage à Android (Capacitor par exemple) : seuls
+`engine/` et `render/` seraient concernés.
+
+**Déjà en place :** les trois lanceurs, le vol, les rebonds, les tirs de confettis, le planeur,
+la fin d'essai avec gains et sauvegarde. Le cascadeur et les lanceurs sont des formes provisoires.
+
+**Pas encore repris du prototype :** le marché (la logique d'achat existe, l'écran non), les
+objets au sol, les pièces, les sons, l'écran titre, la fête foraine dessinée.
+
 ## Le prototype en bref
 
 - **Lanceurs :** la batte se joue au timing. Le club de golf (débloqué à 300 m) et le canon

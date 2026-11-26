@@ -1,0 +1,134 @@
+import { LAUNCHERS } from './core/catalog';
+import { clamp } from './core/math';
+import { applyRun, freshProgress, selectLauncher, type Progress } from './core/progress';
+import { createRng } from './core/rng';
+import { createRun, stepRun, type Run, type RunEvent, type RunInput } from './core/run';
+import { DEFAULT_TUNING, type Tuning } from './core/tuning';
+import { Input, type InputFrame } from './engine/input';
+import { FixedStepper, startLoop } from './engine/loop';
+import { loadProgress, saveProgress } from './engine/storage';
+import { createCamera, followCamera, type Camera } from './render/camera';
+import { createFx, drawFrame, stepFx, type Fx } from './render/draw';
+import { createScreen, W } from './render/screen';
+
+const STEP = 1 / 60;
+/** Seconds the end card stays before a press can start the next run. */
+const END_CARD_LOCK = 0.6;
+const OUCH = ['AÏE !', 'OUILLE !', 'MON DOS !', 'OUCH !', 'MAMAN !', 'PAS LA TÊTE !', 'MES DENTS !'];
+
+const params = new URLSearchParams(location.search);
+const tuning: Tuning = DEFAULT_TUNING;
+const fxRng = createRng(Date.now());
+
+interface Game {
+  progress: Progress;
+  run: Run;
+  cam: Camera;
+  fx: Fx;
+  time: number;
+  endT: number;
+}
+
+const game: Game = (() => {
+  const progress = params.get('fresh') === '1' ? freshProgress() : loadProgress();
+  return { progress, run: createRun(progress, tuning), cam: createCamera(), fx: createFx(), time: 0, endT: 0 };
+})();
+
+function newRun(): void {
+  game.run = createRun(game.progress, tuning);
+  game.cam = createCamera();
+  game.fx = createFx();
+  game.endT = 0;
+}
+
+function toRunInput(f: InputFrame, run: Run): RunInput {
+  const actKey = f.keys.has('Space') || f.keys.has('Enter');
+  if (run.phase !== 'fly') return { act: actKey || f.taps.length > 0, glide: false };
+  // In flight: tap on the right half fires confetti, hold on the left half glides.
+  const tapRight = f.taps.some((t) => t.x >= W / 2);
+  const holdLeft = f.pointerHeld !== null && f.pointerHeld.x < W / 2;
+  return { act: actKey || tapRight, glide: holdLeft || f.held.has('ArrowUp') || f.held.has('KeyG') };
+}
+
+function onEvent(e: RunEvent): void {
+  const fx = game.fx;
+  switch (e.type) {
+    case 'launch':
+      fx.bubble = { text: e.launcher === 'cannon' ? 'YAAAAAH !' : 'WAAAAH !', t: 1.1 };
+      if (e.perfect) fx.banner = { text: 'PARFAIT !', t: 1.2 };
+      break;
+    case 'bounce':
+      fx.squashT = 0;
+      fx.squashAmp = clamp(e.speed / 28, 0.25, 1);
+      if (e.hard) {
+        fx.dizzy = 1.4;
+        fx.bubble = { text: fxRng.pick(OUCH), t: 1.1 };
+      }
+      break;
+    case 'charge':
+      fx.bubble = { text: 'YOUHOU !', t: 0.7 };
+      break;
+    case 'finish':
+      fx.banner = { text: 'LA FÊTE FORAINE !', t: 2.5 };
+      break;
+    case 'end':
+      fx.dizzy = 99;
+      game.progress = applyRun(game.progress, e.result);
+      saveProgress(game.progress);
+      break;
+    case 'angle-set':
+    case 'swing':
+    case 'charge-empty':
+      break;
+  }
+}
+
+function step(dt: number, f: InputFrame): void {
+  game.time += dt;
+  const run = game.run;
+
+  if (run.phase === 'aim') {
+    for (const [i, l] of LAUNCHERS.entries()) {
+      if (f.keys.has(`Digit${i + 1}`)) {
+        const next = selectLauncher(game.progress, l.id, tuning);
+        if (next !== game.progress) {
+          game.progress = next;
+          saveProgress(next);
+          newRun();
+          return;
+        }
+      }
+    }
+  }
+
+  if (run.phase === 'end') {
+    game.endT += dt;
+    if (game.endT >= END_CARD_LOCK && (f.taps.length > 0 || f.keys.has('Space') || f.keys.has('Enter'))) newRun();
+    stepFx(game.fx, dt);
+    return;
+  }
+
+  for (const e of stepRun(run, dt, toRunInput(f, run), game.progress, tuning)) onEvent(e);
+  followCamera(game.cam, run.body, dt);
+  stepFx(game.fx, dt);
+}
+
+const canvas = document.getElementById('game');
+if (!(canvas instanceof HTMLCanvasElement)) throw new Error('missing #game canvas');
+const screen = createScreen(canvas);
+const input = new Input(canvas, screen.toLogical);
+
+// Each step takes the presses made since the previous step: on a fast screen, a frame with no
+// step keeps them for the next one, and none is read twice.
+startLoop(
+  new FixedStepper(STEP),
+  (dt) => step(dt, input.take()),
+  () => {
+    screen.begin();
+    drawFrame(screen.ctx, { ...game, tuning });
+  },
+);
+
+if (import.meta.env.DEV) {
+  (window as unknown as { game: Game }).game = game;
+}

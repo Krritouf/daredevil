@@ -1,0 +1,357 @@
+import { launcher } from '../core/catalog';
+import { clamp } from '../core/math';
+import type { Progress } from '../core/progress';
+import { gaugeNow, needleNow, type Run } from '../core/run';
+import type { Tuning } from '../core/tuning';
+import { GROUND_Y, visibleRange, worldToScreen, type Camera } from './camera';
+import { C, mix } from './palette';
+import { H, W } from './screen';
+
+/** Short-lived presentation state driven by run events: squash, speech bubble, banner. */
+export interface Fx {
+  squashT: number;
+  squashAmp: number;
+  dizzy: number;
+  bubble: { text: string; t: number } | null;
+  banner: { text: string; t: number } | null;
+}
+
+export const createFx = (): Fx => ({ squashT: 9, squashAmp: 0, dizzy: 0, bubble: null, banner: null });
+
+export function stepFx(fx: Fx, dt: number): void {
+  fx.squashT += dt;
+  fx.dizzy = Math.max(0, fx.dizzy - dt);
+  if (fx.bubble && (fx.bubble.t -= dt) <= 0) fx.bubble = null;
+  if (fx.banner && (fx.banner.t -= dt) <= 0) fx.banner = null;
+}
+
+export interface View {
+  readonly run: Run;
+  readonly progress: Progress;
+  readonly tuning: Tuning;
+  readonly cam: Camera;
+  readonly fx: Fx;
+  readonly time: number;
+}
+
+const FONT = '"Trebuchet MS", "Arial Rounded MT Bold", Verdana, sans-serif';
+
+export function drawFrame(ctx: CanvasRenderingContext2D, v: View): void {
+  drawWorld(ctx, v);
+  drawStuntman(ctx, v);
+  drawHud(ctx, v);
+  if (v.run.phase === 'aim' || v.run.phase === 'swing') drawAim(ctx, v);
+  if (v.run.phase === 'end') drawEndCard(ctx, v);
+  if (v.fx.banner) text(ctx, v.fx.banner.text, W / 2, 200, 64, C.mustard, C.ink);
+}
+
+// ---- World ---------------------------------------------------------------------------------
+
+function drawWorld(ctx: CanvasRenderingContext2D, v: View): void {
+  const { cam, run, tuning } = v;
+  const dusk = clamp(run.body.x / tuning.finishDistance, 0, 1);
+  const sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+  sky.addColorStop(0, mix(C.skyTop, C.duskTop, dusk));
+  sky.addColorStop(1, mix(C.skyLow, C.duskLow, dusk));
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = C.sun;
+  ctx.beginPath();
+  ctx.arc(W - 200, 130 + dusk * 160, 56, 0, Math.PI * 2);
+  ctx.fill();
+
+  hills(ctx, cam, 0.08, 150, C.hillFar, 0.004, 1.7);
+  hills(ctx, cam, 0.2, 95, C.hillNear, 0.009, 4.1);
+
+  // grass band then dirt
+  ctx.fillStyle = C.grass;
+  ctx.fillRect(0, GROUND_Y, W, 26);
+  ctx.fillStyle = C.dirt;
+  ctx.fillRect(0, GROUND_Y + 26, W, H - GROUND_Y - 26);
+  ctx.fillStyle = C.grassDark;
+  ctx.fillRect(0, GROUND_Y + 20, W, 6);
+  ctx.strokeStyle = C.ink;
+  ctx.lineWidth = 3;
+  line(ctx, 0, GROUND_Y, W, GROUND_Y);
+
+  // distance signs every 100 m
+  const [from, to] = visibleRange(cam, 20);
+  for (let m = Math.max(100, Math.ceil(from / 100) * 100); m <= to; m += 100) {
+    const [sx, sy] = worldToScreen(cam, m, 0);
+    sign(ctx, sx, sy, `${m} m`);
+  }
+
+  // record flag
+  if (v.progress.record > 0) {
+    const [fx, fy] = worldToScreen(cam, v.progress.record, 0);
+    if (fx > -40 && fx < W + 40) flag(ctx, fx, fy);
+  }
+
+  // the launcher, near x = 0
+  const [lx, ly] = worldToScreen(cam, 0, 0);
+  if (lx > -200) launcherPlaceholder(ctx, v, lx, ly);
+}
+
+function hills(
+  ctx: CanvasRenderingContext2D,
+  cam: Camera,
+  parallax: number,
+  height: number,
+  color: string,
+  freq: number,
+  phase: number,
+): void {
+  const off = cam.x * cam.scale * parallax;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(0, GROUND_Y);
+  for (let x = 0; x <= W; x += 16) {
+    const u = x + off;
+    const y = GROUND_Y - height * (0.55 + 0.3 * Math.sin(u * freq + phase) + 0.15 * Math.sin(u * freq * 2.7));
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(W, GROUND_Y);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function sign(ctx: CanvasRenderingContext2D, x: number, y: number, label: string): void {
+  ctx.fillStyle = C.woodDark;
+  ctx.fillRect(x - 3, y - 54, 6, 54);
+  roundRect(ctx, x - 34, y - 78, 68, 28, 5);
+  ctx.fillStyle = C.wood;
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = C.ink;
+  ctx.stroke();
+  text(ctx, label, x, y - 64, 16, C.white, C.ink);
+}
+
+function flag(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+  ctx.strokeStyle = C.ink;
+  ctx.lineWidth = 3;
+  line(ctx, x, y, x, y - 90);
+  ctx.beginPath();
+  ctx.moveTo(x, y - 90);
+  ctx.lineTo(x + 40, y - 78);
+  ctx.lineTo(x, y - 66);
+  ctx.closePath();
+  ctx.fillStyle = C.mustard;
+  ctx.fill();
+  ctx.stroke();
+  text(ctx, 'RECORD', x + 4, y - 102, 14, C.white, C.ink);
+}
+
+/** Stand-in for the batter, golfer and cannon until the real figures are drawn. */
+function launcherPlaceholder(ctx: CanvasRenderingContext2D, v: View, x: number, y: number): void {
+  const s = v.cam.scale / 12;
+  ctx.save();
+  ctx.translate(x - 30 * s, y);
+  ctx.scale(s, s);
+  roundRect(ctx, -22, -70, 44, 70, 14);
+  ctx.fillStyle = v.run.launcher === 'cannon' ? '#3d6fd6' : '#5a7bd0';
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = C.ink;
+  ctx.stroke();
+  text(ctx, launcher(v.run.launcher).name.toUpperCase(), 0, -86, 14, C.white, C.ink);
+  ctx.restore();
+}
+
+// ---- Stuntman (placeholder: a cherry body, a white helmet, squash and stretch) -----------------
+
+function drawStuntman(ctx: CanvasRenderingContext2D, v: View): void {
+  const { run, cam, fx } = v;
+  const b = run.body;
+  const [x, y] = worldToScreen(cam, b.x, b.y);
+  const k = clamp(cam.scale / 12, 0.45, 1);
+
+  // squash on landing, stretch along the speed in flight
+  const wobble = fx.squashT < 0.5 ? Math.exp(-fx.squashT * 8) * Math.cos(fx.squashT * 30) * fx.squashAmp : 0;
+  const speed = Math.hypot(b.vx, b.vy);
+  const stretch = run.phase === 'fly' && b.y > 0.5 ? clamp(speed / 80, 0, 0.3) : 0;
+  const sx = 1 + wobble * 0.6 - stretch * 0.4;
+  const sy = 1 - wobble * 0.5 + stretch;
+  const angle = run.phase === 'fly' && b.y > 0.5 ? Math.atan2(-b.vy, b.vx) + Math.PI / 2 : 0;
+
+  ctx.save();
+  // shadow on the ground
+  const [, gy] = worldToScreen(cam, b.x, 0);
+  ctx.fillStyle = C.shadow;
+  ctx.beginPath();
+  ctx.ellipse(x, gy, 22 * k, 6 * k, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.translate(x, y - 24 * k);
+  ctx.rotate(angle);
+  ctx.scale(k * sx, k * sy);
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = C.ink;
+  // body
+  ctx.beginPath();
+  ctx.ellipse(0, 6, 17, 21, 0, 0, Math.PI * 2);
+  ctx.fillStyle = C.cherry;
+  ctx.fill();
+  ctx.stroke();
+  // head and helmet
+  ctx.beginPath();
+  ctx.arc(0, -22, 15, 0, Math.PI * 2);
+  ctx.fillStyle = C.skin;
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, -24, 16, Math.PI, 0);
+  ctx.closePath();
+  ctx.fillStyle = C.white;
+  ctx.fill();
+  ctx.stroke();
+  star(ctx, 0, -31, 5, C.mustard);
+  ctx.restore();
+
+  // dizzy stars, drawn upright
+  if (fx.dizzy > 0) {
+    for (let i = 0; i < 3; i++) {
+      const a = v.time * 6 + (i * Math.PI * 2) / 3;
+      star(ctx, x + Math.cos(a) * 26 * k, y - 64 * k + Math.sin(a) * 8 * k, 7 * k, C.mustard);
+    }
+  }
+  if (fx.bubble) bubble(ctx, x + 50 * k, y - 90 * k, fx.bubble.text);
+}
+
+// ---- HUD and cards ------------------------------------------------------------------------
+
+function drawHud(ctx: CanvasRenderingContext2D, v: View): void {
+  const dist = Math.floor(Math.max(0, v.run.body.x));
+  text(ctx, `${dist} m`, W / 2, 50, 48, C.white, C.ink);
+  text(ctx, `Record : ${Math.floor(v.progress.record)} m`, W / 2, 92, 20, C.white, C.ink);
+  text(ctx, `${v.progress.money} $`, W - 30, 44, 30, C.mustard, C.ink, 'right');
+  if (v.run.phase === 'fly' && (v.progress.levels.gun > 0 || v.progress.levels.glider > 0)) {
+    text(ctx, `Confettis : ${v.run.charges}`, 30, 44, 22, C.white, C.ink, 'left');
+    text(ctx, `Planeur : ${v.run.glideFuel.toFixed(1)} s`, 30, 74, 22, C.white, C.ink, 'left');
+  }
+}
+
+function drawAim(ctx: CanvasRenderingContext2D, v: View): void {
+  const { run, tuning } = v;
+  const aimsAngle = launcher(run.launcher).aimsAngle;
+  const choosingAngle = aimsAngle && run.aimStep === 0;
+  const gx = 90;
+  const gy = 180;
+  const gh = 300;
+
+  if (choosingAngle) {
+    const a = run.phase === 'aim' ? needleNow(run, tuning) : run.angle;
+    const cx = 160;
+    const cy = GROUND_Y - 40;
+    ctx.strokeStyle = C.ink;
+    ctx.lineWidth = 6;
+    const r = (a * Math.PI) / 180;
+    line(ctx, cx, cy, cx + Math.cos(r) * 120, cy - Math.sin(r) * 120);
+    ctx.strokeStyle = C.mustard;
+    ctx.lineWidth = 3;
+    line(ctx, cx, cy, cx + Math.cos(r) * 120, cy - Math.sin(r) * 120);
+    text(ctx, "Clique pour fixer l'angle !", W / 2, 160, 28, C.white, C.ink);
+    return;
+  }
+
+  const q = run.phase === 'aim' ? gaugeNow(run, tuning) : run.power;
+  roundRect(ctx, gx, gy, 36, gh, 8);
+  ctx.fillStyle = 'rgba(27, 22, 38, 0.35)';
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = C.ink;
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(242, 182, 50, 0.5)';
+  ctx.fillRect(gx + 3, gy + 3, 30, (gh - 6) * (1 - tuning.sweetSpot));
+  const fill = (gh - 6) * q;
+  ctx.fillStyle = q >= tuning.sweetSpot ? C.mustard : C.cherry;
+  ctx.fillRect(gx + 3, gy + gh - 3 - fill, 30, fill);
+  text(ctx, aimsAngle ? 'Clique pour la puissance !' : 'Clique au bon moment !', W / 2, 160, 28, C.white, C.ink);
+}
+
+function drawEndCard(ctx: CanvasRenderingContext2D, v: View): void {
+  const r = v.run.result;
+  if (!r) return;
+  const x = W / 2 - 260;
+  const y = 170;
+  roundRect(ctx, x, y, 520, 300, 18);
+  ctx.fillStyle = C.white;
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = C.ink;
+  ctx.stroke();
+  text(ctx, `${r.distance} m`, W / 2, y + 60, 52, C.cherry, C.ink);
+  if (r.isRecord) text(ctx, 'NOUVEAU RECORD !', W / 2, y + 108, 24, C.mustard, C.ink);
+  const lines = [`Distance : +${r.distancePay} $`, `Pièces : +${r.coinPay} $`, `Bonus record : +${r.recordPay} $`];
+  lines.forEach((l, i) => text(ctx, l, W / 2, y + 150 + i * 30, 20, C.ink, null));
+  text(ctx, `Total : +${r.total} $`, W / 2, y + 250, 28, C.mustard, C.ink);
+  for (const [i, name] of r.unlocks.entries()) {
+    text(ctx, `${name} débloqué !`, W / 2, y + 340 + i * 34, 26, C.mustard, C.ink);
+  }
+  if (v.time % 1.2 < 0.8) text(ctx, 'Touche ou Espace pour relancer', W / 2, H - 40, 22, C.white, C.ink);
+}
+
+// ---- Small helpers -------------------------------------------------------------------------
+
+function text(
+  ctx: CanvasRenderingContext2D,
+  s: string,
+  x: number,
+  y: number,
+  size: number,
+  color: string,
+  outline: string | null,
+  align: CanvasTextAlign = 'center',
+): void {
+  ctx.font = `bold ${size}px ${FONT}`;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+  if (outline) {
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(3, size / 7);
+    ctx.strokeStyle = outline;
+    ctx.strokeText(s, x, y);
+  }
+  ctx.fillStyle = color;
+  ctx.fillText(s, x, y);
+}
+
+function line(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number): void {
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+}
+
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+}
+
+function star(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, color: string): void {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const rr = i % 2 === 0 ? r : r * 0.45;
+    ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+  }
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = C.ink;
+  ctx.stroke();
+}
+
+function bubble(ctx: CanvasRenderingContext2D, x: number, y: number, s: string): void {
+  ctx.font = `bold 22px ${FONT}`;
+  const w = ctx.measureText(s).width + 28;
+  roundRect(ctx, x - w / 2, y - 22, w, 44, 14);
+  ctx.fillStyle = C.white;
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = C.ink;
+  ctx.stroke();
+  text(ctx, s, x, y, 22, C.ink, null);
+}
