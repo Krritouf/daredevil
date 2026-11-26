@@ -1,0 +1,167 @@
+# The one-shot's small check (check-run/1).
+# Written by one-shot-check.sh --record: the results are /prototype's reading of
+# evidence/self-check.tsv; never edited by hand.
+kind: check-run/1
+engine: web
+browser: "HeadlessChrome/158.0.0.0"
+time: "2026-11-26 15:36:16"
+checks:
+  - id: boots
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: shot
+    result: pass
+    evidence:
+      - "evidence/play.png"
+  - id: outlines
+    result: pass
+    evidence:
+      - "evidence/figures.png"
+  - id: brief-words
+    result: pass
+    evidence:
+      - "evidence/brief-words.tsv"
+  - id: emoji
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: nearest-game
+    result: pass
+    evidence:
+      - "evidence/nearest-game.txt"
+brief_checklist:
+  - id: L1
+    result: pass
+    evidence: "evidence/figures.png"
+    item: "Look: cartoon « rubber-hose » *(provisional)*. Ambiance : slapstick ensoleillé, une journée de foire qui tourne mal. Échelle : 2D vue de côté, 1280×720 mis à l'échelle de la fenêtre. Formes : cascadeur rond et élastique (s'écrase à l'impact, s'étire en vol) ; objets au sol nets, contours épais, chacun avec sa silhouette. Valeurs : le cascadeur est le plus vif à l'écran (combinaison rouge, casque blanc étoilé), le décor plus doux et désaturé. Palette : ciel bleu pâle qui vire à l'orange avec la distance ; herbe vert pomme (sol) ; jaune moutarde (argent, interface) ; rouge cerise (personnage) ; ombres violacées, lumières chaudes. Règles : contour noir de 3 px sur tout ce qui joue, aplats avec une ombre. Signature : panneaux de distance en bois tous les 100 m, et le cascadeur garde pansements et bosses d'un essai à l'autre pendant la partie. Every figure drawn, no emoji, no plain circles."
+  - id: L2
+    result: pass
+    evidence: "evidence/play.png"
+    item: "References: Super Toss The Turtle et Kitten Cannon (la boucle lancer → argent → achats) ; les vieux cartoons rubber-hose (le personnage qui s'écrase et rebondit)."
+  - id: L3
+    result: pass
+    evidence: "index.html:398"
+    item: "View: 2D · Camera: suit le personnage en vol, léger dézoom à grande vitesse, puis retour au lanceur."
+  - id: F1
+    result: pass
+    evidence: "index.html:198"
+    item: "Trois lanceurs débloqués par record : batte (timing), club de golf à 300 m (angle + puissance), canon à 1 000 m (angle + charge)"
+  - id: F2
+    result: pass
+    evidence: "index.html:304"
+    item: "Vol et rebonds en physique simple à pas fixe ; à l'impact, le cascadeur s'écrase et s'étire, étoiles, bosses, il râle, sans rien de gore"
+  - id: F3
+    result: pass
+    evidence: "index.html:318"
+    item: "Charges de vol au tap : fusil à confettis qui donne un coup vers l'avant et vers le haut ; le nombre de charges s'achète"
+  - id: F4
+    result: pass
+    evidence: "index.html:279"
+    item: "Objets au sol générés au fil de la distance : trampoline, ressort, ventilateur (bonus), flaque de boue, botte de foin (freins)"
+  - id: F5
+    result: pass
+    evidence: "index.html:406"
+    item: "De l'argent à chaque essai selon la distance, plus un bonus de record"
+  - id: F6
+    result: pass
+    evidence: "evidence/shop.png"
+    item: "Un marché de 5 à 6 améliorations à niveaux : puissance du lanceur, charges, rebond (casque à ressort), aérodynamisme (cape), aimant à pièces, parachute-planeur"
+  - id: F7
+    result: pass
+    evidence: "index.html:381"
+    item: "Pièces à ramasser en vol"
+  - id: F8
+    result: pass
+    evidence: "index.html:211"
+    item: "Panneaux de distance, record affiché, sauvegarde locale de la progression"
+  - id: F9
+    result: not_run
+    mark: not assessed
+    why: "bat crack, ouch, boing, cash register synthesised; a sound cannot be checked from a shot"
+    evidence: "index.html:169"
+    item: "Sons générés par le navigateur : coup de batte, « ouille », boing, caisse enregistreuse"
+  - id: S1
+    result: pass
+    evidence: "index.html:198"
+    item: "lanceurs multiples débloqués selon le score · in the slice"
+  - id: S2
+    result: pass
+    evidence: "evidence/figures.png"
+    item: "rebonds avec animation d'impact douloureuse mais fun · in the slice"
+  - id: S3
+    result: pass
+    evidence: "index.html:318"
+    item: "gadgets pour aller plus loin · in the slice"
+  - id: S4
+    result: pass
+    evidence: "evidence/shop.png"
+    item: "marché pour acheter les gadgets · in the slice"
+  - id: S5
+    result: pass
+    evidence: "index.html:406"
+    item: "argent gagné à chaque tentative selon la distance · in the slice"
+  - id: M1
+    result: pass
+    evidence: "evidence/aim.png"
+    item: "Le cascadeur est sur un petit tee à côté d'un batteur."
+  - id: M2
+    result: pass
+    evidence: "evidence/aim.png"
+    item: "Une jauge oscille ; un texte court : « Clique au bon moment !"
+  - id: M3
+    result: pass
+    evidence: "evidence/aim.png"
+    item: "»."
+  - id: M4
+    result: pass
+    evidence: "index.html:259"
+    item: "Le joueur clique, le coup part, le cascadeur s'envole en hurlant, la caméra le suit."
+  - id: M5
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Il frappe le sol, s'écrase comme une crêpe, rebondit avec des étoiles autour de la tête, roule et s'arrête vers 90 m."
+  - id: M6
+    result: pass
+    evidence: "evidence/play.png"
+    item: "L'écran de fin d'essai affiche la distance et l'argent gagné (« +45 $ »), puis « Relancer » et « Marché »."
+  - id: M7
+    result: not_run
+    mark: not assessed
+    why: "first upgrade costs 40 $ and the first run pays 45 $; whether the third run visibly goes farther is a play feel"
+    evidence: "evidence/shop.png"
+    item: "Au marché, un premier gadget est presque abordable ; au troisième essai il l'achète et voit tout de suite qu'il va plus loin : la boucle paie pour la première fois."
+  - id: C1
+    result: not_run
+    mark: not assessed
+    why: "a pacing line; the person's play checks it"
+    item: "Les deux premiers essais apprennent le rythme."
+  - id: C2
+    result: not_run
+    mark: not assessed
+    why: "prices grow ×1.75 per level; whether money runs short at 2-3 minutes needs play"
+    evidence: "index.html:213"
+    item: "Vers 2–3 minutes, l'argent ne suffit plus pour tout : il faut choisir entre améliorer le lanceur, plus de charges de vol ou plus de rebond."
+  - id: C3
+    result: pass
+    evidence: "index.html:365"
+    item: "La boue et les bottes de foin au sol arrêtent net un bel essai."
+  - id: C4
+    result: pass
+    evidence: "index.html:406"
+    item: "Un essai raté ne coûte que du temps : il rapporte toujours un peu."
+  - id: C5
+    result: pass
+    evidence: "index.html:200"
+    item: "Plus tard, le club de golf (débloqué à 300 m) puis le canon (à 1 000 m) changent la façon de lancer, et les prix montent plus vite que les gains, si bien que chaque achat se mérite."
+  - id: C6
+    result: not_run
+    mark: not assessed
+    why: "the provisional mark, not a game item"
+    item: "*(provisional)*"
+measures:
+  - id: step-time
+    value: 1.800
+    unit: ms
+    by: browser
+    detail: "mean 0.022 ms, slowest 1.800 ms, 372 steps"

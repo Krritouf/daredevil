@@ -1,0 +1,30 @@
+L1	pass	evidence/figures.png	rubber-hose stuntman with squash/stretch, 3 px ink outlines, red suit and white star helmet brightest, softer hills, mustard UI, wooden 100 m signs, bandages from prog.bumps (index.html:536); sky to orange at index.html:736
+L2	pass	evidence/play.png	launch, money each run, market loop; own figures and look (nearest-game.txt)
+L3	pass	index.html:398	camera follows the stuntman and zooms out with height and speed; aim view returns to the launcher on each run
+F1	pass	index.html:198	bat timing, golf angle then power, cannon angle then charge; golf 300 m, cannon 1000 m unlocks (evidence/aim.png shows locked buttons)
+F2	pass	index.html:304	fixed-step bounces; impact squash, stars, bump, ouch face and balloon (evidence/figures.png)
+F3	pass	index.html:318	confetti shot on Space or tap right, kick forward and up, shot count bought (Fusil à confettis)
+F4	pass	index.html:279	trampoline, spring, fan, mud, hay generated per run (evidence/figures.png)
+F5	pass	index.html:406	money from distance every run plus record bonus after the first run (evidence/play.png: +45 $)
+F6	pass	evidence/shop.png	six levelled upgrades: power, shots, spring helmet, cape, magnet, glider
+F7	pass	index.html:381	coins in the air, picked up within reach, magnet pulls them
+F8	pass	index.html:211	wooden signs every 100 m, record on HUD and flag, localStorage save (check row saved casse-cou-save-v1)
+F9	not_assessed	index.html:169	bat crack, ouch, boing, cash register synthesised; a sound cannot be checked from a shot
+S1	pass	index.html:198	three launchers unlocked by record
+S2	pass	evidence/figures.png	impact animation: squash, ouch face, stars, bump, balloon
+S3	pass	index.html:318	confetti gun and glider work in flight; helmet, cape, magnet change the physics
+S4	pass	evidence/shop.png	market buys with money, prices grow per level (index.html:213)
+S5	pass	index.html:406	money added every run from distance
+M1	pass	evidence/aim.png	stuntman on a tee beside the batter
+M2	pass	evidence/aim.png	oscillating gauge with Clique au bon moment !
+M3	pass	evidence/aim.png	the end of M2's text
+M4	pass	index.html:259	click hits, WAAAAH balloon, camera follows
+M5	pass	evidence/play.png	the check's first run stopped at 90 m, dizzy stars, squash on each bounce
+M6	pass	evidence/play.png	end card: 90 m, +45 $, Relancer and Marché buttons after 0.7 s (index.html:1086)
+M7	not_assessed	evidence/shop.png	first upgrade costs 40 $ and the first run pays 45 $; whether the third run visibly goes farther is a play feel
+C1	not_assessed	-	a pacing line; the person's play checks it
+C2	not_assessed	index.html:213	prices grow ×1.75 per level; whether money runs short at 2-3 minutes needs play
+C3	pass	index.html:365	mud keeps 15% of speed, hay 35% (index.html:374)
+C4	pass	index.html:406	every run pays distance × 0.5 $
+C5	pass	index.html:200	golf at 300 m, cannon at 1000 m change the aim; prices grow faster than gains is a tuning claim left to play
+C6	not_assessed	-	the provisional mark, not a game item

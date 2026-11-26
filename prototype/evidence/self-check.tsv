@@ -1,0 +1,63 @@
+time	2026-11-26 15:36:16
+keep	lines	0	pinned	0
+checklist	L1	unlisted	-	Look: cartoon « rubber-hose » *(provisional)*. Ambiance : slapstick ensoleillé, une journée de foire qui tourne mal. Échelle : 2D vue de côté, 1280×720 mis à l'échelle de la fenêtre. Formes : cascadeur rond et élastique (s'écrase à l'impact, s'étire en vol) ; objets au sol nets, contours épais, chacun avec sa silhouette. Valeurs : le cascadeur est le plus vif à l'écran (combinaison rouge, casque blanc étoilé), le décor plus doux et désaturé. Palette : ciel bleu pâle qui vire à l'orange avec la distance ; herbe vert pomme (sol) ; jaune moutarde (argent, interface) ; rouge cerise (personnage) ; ombres violacées, lumières chaudes. Règles : contour noir de 3 px sur tout ce qui joue, aplats avec une ombre. Signature : panneaux de distance en bois tous les 100 m, et le cascadeur garde pansements et bosses d'un essai à l'autre pendant la partie. Every figure drawn, no emoji, no plain circles.	
+checklist	L2	unlisted	-	References: Super Toss The Turtle et Kitten Cannon (la boucle lancer → argent → achats) ; les vieux cartoons rubber-hose (le personnage qui s'écrase et rebondit).	
+checklist	L3	unlisted	-	View: 2D · Camera: suit le personnage en vol, léger dézoom à grande vitesse, puis retour au lanceur.	
+checklist	F1	unlisted	-	Trois lanceurs débloqués par record : batte (timing), club de golf à 300 m (angle + puissance), canon à 1 000 m (angle + charge)	
+checklist	F2	unlisted	-	Vol et rebonds en physique simple à pas fixe ; à l'impact, le cascadeur s'écrase et s'étire, étoiles, bosses, il râle, sans rien de gore	
+checklist	F3	unlisted	-	Charges de vol au tap : fusil à confettis qui donne un coup vers l'avant et vers le haut ; le nombre de charges s'achète	
+checklist	F4	unlisted	-	Objets au sol générés au fil de la distance : trampoline, ressort, ventilateur (bonus), flaque de boue, botte de foin (freins)	
+checklist	F5	unlisted	-	De l'argent à chaque essai selon la distance, plus un bonus de record	
+checklist	F6	unlisted	-	Un marché de 5 à 6 améliorations à niveaux : puissance du lanceur, charges, rebond (casque à ressort), aérodynamisme (cape), aimant à pièces, parachute-planeur	
+checklist	F7	unlisted	-	Pièces à ramasser en vol	
+checklist	F8	unlisted	-	Panneaux de distance, record affiché, sauvegarde locale de la progression	
+checklist	F9	unlisted	-	Sons générés par le navigateur : coup de batte, « ouille », boing, caisse enregistreuse	
+checklist	S1	unlisted	-	lanceurs multiples débloqués selon le score · in the slice	
+checklist	S2	unlisted	-	rebonds avec animation d'impact douloureuse mais fun · in the slice	
+checklist	S3	unlisted	-	gadgets pour aller plus loin · in the slice	
+checklist	S4	unlisted	-	marché pour acheter les gadgets · in the slice	
+checklist	S5	unlisted	-	argent gagné à chaque tentative selon la distance · in the slice	
+checklist	M1	unlisted	-	Le cascadeur est sur un petit tee à côté d'un batteur.	
+checklist	M2	unlisted	-	Une jauge oscille ; un texte court : « Clique au bon moment !	
+checklist	M3	unlisted	-	».	
+checklist	M4	unlisted	-	Le joueur clique, le coup part, le cascadeur s'envole en hurlant, la caméra le suit.	
+checklist	M5	unlisted	-	Il frappe le sol, s'écrase comme une crêpe, rebondit avec des étoiles autour de la tête, roule et s'arrête vers 90 m.	
+checklist	M6	unlisted	-	L'écran de fin d'essai affiche la distance et l'argent gagné (« +45 $ »), puis « Relancer » et « Marché ».	
+checklist	M7	unlisted	-	Au marché, un premier gadget est presque abordable ; au troisième essai il l'achète et voit tout de suite qu'il va plus loin : la boucle paie pour la première fois.	
+checklist	C1	unlisted	-	Les deux premiers essais apprennent le rythme.	
+checklist	C2	unlisted	-	Vers 2–3 minutes, l'argent ne suffit plus pour tout : il faut choisir entre améliorer le lanceur, plus de charges de vol ou plus de rebond.	
+checklist	C3	unlisted	-	La boue et les bottes de foin au sol arrêtent net un bel essai.	
+checklist	C4	unlisted	-	Un essai raté ne coûte que du temps : il rapporte toujours un peu.	
+checklist	C5	unlisted	-	Plus tard, le club de golf (débloqué à 300 m) puis le canon (à 1 000 m) changent la façon de lancer, et les prix montent plus vite que les gains, si bien que chaque achat se mérite.	
+checklist	C6	unlisted	-	*(provisional)*	
+browser	HeadlessChrome/158.0.0.0
+scene	play	0	title
+scene	play	1	play
+saved	play	339	localstorage	casse-cou-save-v1
+digits	log	bold 21px "Trebuchet MS", "Arial Rounded MT Bold", Verdana, sans-serif	tabular	0
+digits	log	bold 18px "Trebuchet MS", "Arial Rounded MT Bold", Verdana, sans-serif	tabular	0
+digits	log	bold 28px "Trebuchet MS", "Arial Rounded MT Bold", Verdana, sans-serif	tabular	0
+digits	log	bold 52px "Trebuchet MS", "Arial Rounded MT Bold", Verdana, sans-serif	tabular	0
+digits	log	bold 20px "Trebuchet MS", "Arial Rounded MT Bold", Verdana, sans-serif	tabular	0
+digits	log	bold 58px "Trebuchet MS", "Arial Rounded MT Bold", Verdana, sans-serif	tabular	0
+digits	log	bold 22px "Trebuchet MS", "Arial Rounded MT Bold", Verdana, sans-serif	tabular	0
+digits	log	22px "Trebuchet MS", "Arial Rounded MT Bold", Verdana, sans-serif	tabular	0
+digits	log	bold 40px "Trebuchet MS", "Arial Rounded MT Bold", Verdana, sans-serif	tabular	0
+measure	step-time	play	0.022	1.800	372
+lane	play	stop	6.2	138
+uncaught	play	0
+text	play	canvas	447,536,497,549	25.5	16.55	inside	100 m
+text	play	canvas	325,504,378,514	19.5	16.55	inside	RECORD
+text	play	canvas	70,30,126,55	39.0	16.19	inside	45 $
+text	play	canvas	581,23,698,61	72.0	16.55	inside	90 m
+text	play	canvas	575,83,706,98	27.0	16.55	inside	Record : 90 m
+text	play	canvas	1220,673,1246,684	21.0	16.55	inside	Son
+text	play	canvas	575,176,705,219	79.5	16.19	inside	90 m
+text	play	canvas	411,247,494,264	31.5	16.19	inside	Distance
+text	play	canvas	813,246,869,266	31.5	16.19	inside	+45 $
+text	play	canvas	411,280,505,303	31.5	16.19	inside	Pièces (0)
+text	play	canvas	826,280,869,300	31.5	16.19	inside	+0 $
+text	play	canvas	589,327,690,363	55.5	16.19	inside	+13 $
+screen	play	drawn
+shot	play	prototypes/casse-cou/evidence/play.png
+responds	changed	34
