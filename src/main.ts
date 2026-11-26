@@ -1,5 +1,6 @@
 import { LAUNCHERS } from './core/catalog';
 import { clamp } from './core/math';
+import { aimAngleTowards } from './core/aim';
 import { applyRun, freshProgress, selectLauncher, type Progress } from './core/progress';
 import { createRng } from './core/rng';
 import { createRun, stepRun, type Run, type RunEvent, type RunInput } from './core/run';
@@ -7,13 +8,15 @@ import { DEFAULT_TUNING, type Tuning } from './core/tuning';
 import { Input, type InputFrame } from './engine/input';
 import { FixedStepper, startLoop } from './engine/loop';
 import { loadProgress, saveProgress } from './engine/storage';
-import { createCamera, followCamera, type Camera } from './render/camera';
+import { createCamera, followCamera, worldToScreen, type Camera } from './render/camera';
 import { createFx, drawFrame, stepFx, type Fx } from './render/draw';
 import { createScreen, W } from './render/screen';
 
 const STEP = 1 / 60;
 /** Seconds the end card stays before a press can start the next run. */
 const END_CARD_LOCK = 0.6;
+/** Degrees per second the arrow keys turn the aim. */
+const KEY_AIM_SPEED = 60;
 const OUCH = ['AÏE !', 'OUILLE !', 'MON DOS !', 'OUCH !', 'MAMAN !', 'PAS LA TÊTE !', 'MES DENTS !'];
 
 const params = new URLSearchParams(location.search);
@@ -27,11 +30,16 @@ interface Game {
   fx: Fx;
   time: number;
   endT: number;
+  /**
+   * false until the finger and Space have been released once in this run, so that the touch which
+   * started the run does not also start aiming.
+   */
+  armed: boolean;
 }
 
 const game: Game = (() => {
   const progress = params.get('fresh') === '1' ? freshProgress() : loadProgress();
-  return { progress, run: createRun(progress, tuning), cam: createCamera(), fx: createFx(), time: 0, endT: 0 };
+  return { progress, run: createRun(progress, tuning), cam: createCamera(), fx: createFx(), time: 0, endT: 0, armed: false };
 })();
 
 function newRun(): void {
@@ -39,22 +47,40 @@ function newRun(): void {
   game.cam = createCamera();
   game.fx = createFx();
   game.endT = 0;
+  game.armed = false;
 }
 
 function toRunInput(f: InputFrame, run: Run): RunInput {
-  const actKey = f.keys.has('Space') || f.keys.has('Enter');
-  if (run.phase !== 'fly') return { act: actKey || f.taps.length > 0, glide: false };
-  // In flight: tap on the right half fires confetti, hold on the left half glides.
-  const tapRight = f.taps.some((t) => t.x >= W / 2);
-  const holdLeft = f.pointerHeld !== null && f.pointerHeld.x < W / 2;
-  return { act: actKey || tapRight, glide: holdLeft || f.held.has('ArrowUp') || f.held.has('KeyG') };
+  if (run.phase === 'fly') {
+    // In flight: tap on the right half fires confetti, hold on the left half glides.
+    const tapRight = f.taps.some((t) => t.x >= W / 2);
+    const holdLeft = f.pointerHeld !== null && f.pointerHeld.x < W / 2;
+    return {
+      hold: false,
+      aimAngle: null,
+      fire: f.keys.has('Space') || f.keys.has('Enter') || tapRight,
+      glide: holdLeft || f.held.has('ArrowUp') || f.held.has('KeyG'),
+    };
+  }
+  // Aiming: the finger points the arrow, holding runs the gauge, lifting it launches.
+  // On a computer: hold Space, turn with the up and down arrows, let go of Space.
+  const down = f.pointerHeld !== null || f.held.has('Space');
+  if (!down) game.armed = true;
+  let aimAngle: number | null = null;
+  if (f.pointerHeld) {
+    const [sx, sy] = worldToScreen(game.cam, run.body.x, run.body.y);
+    aimAngle = aimAngleTowards(sx, sy - 24, f.pointerHeld.x, f.pointerHeld.y, run.angle);
+  } else if (f.held.has('ArrowUp') || f.held.has('ArrowDown')) {
+    aimAngle = run.angle + (f.held.has('ArrowUp') ? 1 : -1) * KEY_AIM_SPEED * STEP;
+  }
+  return { hold: game.armed && down, aimAngle: game.armed ? aimAngle : null, fire: false, glide: false };
 }
 
 function onEvent(e: RunEvent): void {
   const fx = game.fx;
   switch (e.type) {
     case 'launch':
-      fx.bubble = { text: e.launcher === 'cannon' ? 'YAAAAAH !' : 'WAAAAH !', t: 1.1 };
+      fx.bubble = { text: 'WAAAAH !', t: 1.1 };
       if (e.perfect) fx.banner = { text: 'PARFAIT !', t: 1.2 };
       break;
     case 'bounce':
@@ -76,7 +102,8 @@ function onEvent(e: RunEvent): void {
       game.progress = applyRun(game.progress, e.result);
       saveProgress(game.progress);
       break;
-    case 'angle-set':
+    case 'aim-start':
+    case 'aim-cancel':
     case 'swing':
     case 'charge-empty':
       break;

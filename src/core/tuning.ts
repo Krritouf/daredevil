@@ -14,23 +14,19 @@ export const DEFAULT_TUNING = {
   hardImpact: 6, // m/s: from here an impact hurts (stars, "AÏE !")
   bumpImpact: 12, // m/s: from here an impact leaves a bump that stays between runs
 
-  // Launchers
+  // Launchers: the finger aims (angle), the gauge runs while it is down, letting go sets the power
   batSpeed: 32, // m/s at a full gauge, before upgrades
-  batAngle: 34, // degrees, middle of the bat's angle
-  batAngleSpread: 10, // degrees the bat angle moves with the gauge
   golfSpeed: 46,
-  cannonSpeed: 64,
   gaugePeriod: 1.1, // s for the power gauge to go up and back
-  anglePeriod: 1.6, // s for the angle needle to sweep and back
-  angleMin: 12, // degrees
-  angleMax: 70,
+  angleMin: 10, // degrees
+  angleMax: 75,
+  startAngle: 35, // degrees the aim arrow shows before the first touch
+  minHold: 0.12, // s: a shorter touch is taken as a slip and launches nothing
   sweetSpot: 0.9, // gauge share above which the hit is PARFAIT
   perfectBonus: 1.08, // speed multiplier on a PARFAIT
   powerFloor: 0.35, // share of the speed an empty gauge still gives
-  swingDelay: 0.14, // s between the press and the stuntman leaving (bat, golf)
-  cannonDelay: 0.05,
+  swingDelay: 0.14, // s between letting go and the stuntman leaving
   golfUnlock: 300, // record (m) that unlocks the golf club
-  cannonUnlock: 1000,
 
   // Goal
   finishDistance: 5000, // m to the funfair

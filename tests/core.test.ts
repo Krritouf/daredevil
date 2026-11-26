@@ -14,27 +14,45 @@ import {
   type Progress,
 } from '../src/core/progress';
 import { createRng } from '../src/core/rng';
-import { createRun, launchVelocity, stepRun, type Run, type RunEvent } from '../src/core/run';
+import { aimAngleTowards } from '../src/core/aim';
+import { createRun, launchVelocity, stepRun, type Run, type RunEvent, type RunInput } from '../src/core/run';
 import { DEFAULT_TUNING as T } from '../src/core/tuning';
 
 const STEP = 1 / 60;
-const idle = { act: false, glide: false };
-const press = { act: true, glide: false };
+const idle: RunInput = { hold: false, aimAngle: null, fire: false, glide: false };
+const holding = (aimAngle: number | null = null): RunInput => ({ ...idle, hold: true, aimAngle });
+const fire: RunInput = { ...idle, fire: true };
 
 function withProgress(over: Partial<Progress>): Progress {
   return { ...freshProgress(), ...over };
 }
 
-/** Plays a run until it ends, pressing at the given times (s). */
-function playRun(p: Progress, pressAt: number[], maxSeconds = 300): { run: Run; events: RunEvent[] } {
+/**
+ * Plays a run until it ends: the finger is down for `holdFor` seconds (aiming at `angle`), then
+ * lifted; in flight, confetti is fired at the given times (s after launch).
+ */
+function playRun(
+  p: Progress,
+  holdFor: number,
+  angle = 35,
+  fireAt: number[] = [],
+  maxSeconds = 300,
+): { run: Run; events: RunEvent[] } {
   const run = createRun(p, T);
   const events: RunEvent[] = [];
-  const presses = [...pressAt];
+  const shots = [...fireAt];
+  let flyT = 0;
   for (let i = 0; i < maxSeconds / STEP && run.phase !== 'end'; i++) {
-    const now = i * STEP;
-    const act = presses.length > 0 && now >= (presses[0] as number);
-    if (act) presses.shift();
-    events.push(...stepRun(run, STEP, act ? press : idle, p, T));
+    let input = idle;
+    if (run.phase === 'aim') input = i * STEP < holdFor + STEP / 2 ? holding(angle) : idle;
+    if (run.phase === 'fly') {
+      flyT += STEP;
+      if (shots.length > 0 && flyT >= (shots[0] as number)) {
+        shots.shift();
+        input = fire;
+      }
+    }
+    events.push(...stepRun(run, STEP, input, p, T));
   }
   return { run, events };
 }
@@ -120,10 +138,69 @@ describe('launch', () => {
   });
 });
 
-describe('a whole run', () => {
-  it('the bat takes one press, flies, bounces, stops and pays', () => {
+describe('aiming with the finger', () => {
+  it('the gauge runs only while the finger is down', () => {
     const p = freshProgress();
-    const { run, events } = playRun(p, [T.gaugePeriod / 2]); // press at the top of the gauge
+    const run = createRun(p, T);
+    stepRun(run, STEP, idle, p, T);
+    expect(run.holding).toBe(false);
+    stepRun(run, STEP, holding(), p, T);
+    expect(run.holding).toBe(true);
+    for (let i = 0; i < 20; i++) stepRun(run, STEP, holding(), p, T);
+    expect(run.gaugeT).toBeCloseTo(20 * STEP);
+    expect(run.phase).toBe('aim');
+  });
+
+  it('the finger sets the angle, kept within range', () => {
+    const p = freshProgress();
+    const run = createRun(p, T);
+    stepRun(run, STEP, holding(50), p, T);
+    expect(run.angle).toBe(50);
+    stepRun(run, STEP, holding(120), p, T);
+    expect(run.angle).toBe(T.angleMax);
+    stepRun(run, STEP, holding(-30), p, T);
+    expect(run.angle).toBe(T.angleMin);
+  });
+
+  it('lifting the finger launches with the gauge at that moment', () => {
+    const p = freshProgress();
+    const run = createRun(p, T);
+    const events: RunEvent[] = [];
+    const steps = Math.round(T.gaugePeriod / 2 / STEP); // the top of the gauge
+    stepRun(run, STEP, holding(40), p, T);
+    for (let i = 0; i < steps; i++) stepRun(run, STEP, holding(40), p, T);
+    events.push(...stepRun(run, STEP, idle, p, T));
+    expect(run.phase).toBe('swing');
+    expect(run.power).toBeGreaterThan(T.sweetSpot);
+    for (let i = 0; i < 20 && run.phase === 'swing'; i++) events.push(...stepRun(run, STEP, idle, p, T));
+    const launch = events.find((e) => e.type === 'launch');
+    expect(launch?.type === 'launch' && launch.perfect).toBe(true);
+    expect(run.body.vy / run.body.vx).toBeCloseTo(Math.tan((40 * Math.PI) / 180));
+  });
+
+  it('a very short touch is a slip and launches nothing', () => {
+    const p = freshProgress();
+    const run = createRun(p, T);
+    stepRun(run, STEP, holding(), p, T);
+    stepRun(run, STEP, holding(), p, T);
+    const events = stepRun(run, STEP, idle, p, T);
+    expect(events).toEqual([{ type: 'aim-cancel' }]);
+    expect(run.phase).toBe('aim');
+    expect(run.holding).toBe(false);
+  });
+
+  it('turns a finger position into an angle', () => {
+    expect(aimAngleTowards(100, 500, 200, 500, 35)).toBeCloseTo(0);
+    expect(aimAngleTowards(100, 500, 200, 400, 35)).toBeCloseTo(45);
+    expect(aimAngleTowards(100, 500, 100, 300, 35)).toBeCloseTo(90);
+    expect(aimAngleTowards(100, 500, 105, 495, 35)).toBe(35); // too close: unchanged
+  });
+});
+
+describe('a whole run', () => {
+  it('aims, flies, bounces, stops and pays', () => {
+    const p = freshProgress();
+    const { run, events } = playRun(p, T.gaugePeriod / 2); // let go at the top of the gauge
     expect(run.phase).toBe('end');
     expect(events.some((e) => e.type === 'launch' && e.perfect)).toBe(true);
     expect(events.some((e) => e.type === 'bounce')).toBe(true);
@@ -132,31 +209,25 @@ describe('a whole run', () => {
     expect(end?.type === 'end' && end.result.total).toBeGreaterThan(0);
   });
 
-  it('golf takes two presses: angle then power', () => {
-    const p = withProgress({ record: T.golfUnlock, launcher: 'golf', runs: 1 });
-    const run = createRun(p, T);
-    stepRun(run, STEP, press, p, T);
-    expect(run.phase).toBe('aim');
-    expect(run.aimStep).toBe(1);
-    stepRun(run, STEP, press, p, T);
-    expect(run.phase).toBe('swing');
+  it('the golf club throws farther than the bat', () => {
+    const golf = withProgress({ record: T.golfUnlock, launcher: 'golf', runs: 1 });
+    const bat = withProgress({ record: T.golfUnlock, launcher: 'bat', runs: 1 });
+    expect(playRun(golf, 0.4).run.body.x).toBeGreaterThan(playRun(bat, 0.4).run.body.x);
   });
 
   it('a locked launcher falls back to the bat', () => {
-    expect(createRun(withProgress({ launcher: 'cannon' }), T).launcher).toBe('bat');
+    expect(createRun(withProgress({ launcher: 'golf' }), T).launcher).toBe('bat');
   });
 
-  it('the same presses give the same distance (deterministic)', () => {
+  it('the same inputs give the same distance (deterministic)', () => {
     const p = freshProgress();
-    const a = playRun(p, [0.4]).run.body.x;
-    const b = playRun(p, [0.4]).run.body.x;
-    expect(a).toBe(b);
+    expect(playRun(p, 0.4).run.body.x).toBe(playRun(p, 0.4).run.body.x);
   });
 
   it('confetti shots are spent in flight and push forwards', () => {
     const p = withProgress({ levels: { ...freshProgress().levels, gun: 2 } });
-    const plain = playRun(freshProgress(), [0.55]).run.body.x;
-    const { run, events } = playRun(p, [0.55, 1.2, 1.8]);
+    const plain = playRun(freshProgress(), 0.55).run.body.x;
+    const { run, events } = playRun(p, 0.55, 35, [0.6, 1.2, 1.8]);
     expect(events.filter((e) => e.type === 'charge')).toHaveLength(2);
     expect(run.charges).toBe(0);
     expect(run.body.x).toBeGreaterThan(plain);
@@ -179,6 +250,10 @@ describe('economy', () => {
     expect(r.isRecord).toBe(true);
     expect(r.recordPay).toBe(Math.floor(100 * T.recordBonus));
     expect(r.unlocks).toEqual(['Club de golf']);
+  });
+
+  it('an old save with the cannon falls back to the bat', () => {
+    expect(parseProgress('{"launcher": "cannon"}').launcher).toBe('bat');
   });
 
   it('a worse run still pays, without a bonus', () => {
@@ -210,8 +285,8 @@ describe('progress and market', () => {
   it('launchers unlock with the record', () => {
     const p = withProgress({ record: 400 });
     expect(isUnlocked(p, 'golf', T)).toBe(true);
-    expect(isUnlocked(p, 'cannon', T)).toBe(false);
-    expect(selectLauncher(p, 'cannon', T).launcher).toBe('bat');
+    expect(isUnlocked(withProgress({ record: 100 }), 'golf', T)).toBe(false);
+    expect(selectLauncher(withProgress({ record: 100 }), 'golf', T).launcher).toBe('bat');
     expect(selectLauncher(p, 'golf', T).launcher).toBe('golf');
   });
 

@@ -45,8 +45,16 @@ Les réglages de départ (`src/core/tuning.ts`) reprennent ceux du prototype. Le
 le navigateur, ce qui doit faciliter le passage à Android (Capacitor par exemple) : seuls
 `engine/` et `render/` seraient concernés.
 
-**Déjà en place :** les trois lanceurs, le vol, les rebonds, les tirs de confettis, le planeur,
-la fin d'essai avec gains et sauvegarde. Le cascadeur et les lanceurs sont des formes provisoires.
+**Le lancer (pensé pour le tactile) :** le joueur pose le doigt, la barre de force se met à monter
+et descendre ; il vise en déplaçant le doigt (la flèche part du cascadeur et pointe vers le
+doigt, entre 10° et 75°) ; en relâchant, le coup part avec la force où se trouve la barre. Une
+touche trop brève ne lance rien. Sur ordinateur : la souris fait pareil, ou Espace maintenu avec
+les flèches haut et bas pour viser. Le canon du prototype est retiré : il reste la batte et le
+club de golf (débloqué à 300 m), en attendant les lanceurs à acheter au marché.
+
+**Déjà en place :** la batte et le club de golf, le vol, les rebonds, les tirs de confettis, le
+planeur, la fin d'essai avec gains et sauvegarde. Le cascadeur et les lanceurs sont des formes
+provisoires.
 
 **Pas encore repris du prototype :** le marché (la logique d'achat existe, l'écran non), les
 objets au sol, les pièces, les sons, l'écran titre, la fête foraine dessinée.

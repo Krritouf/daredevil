@@ -1,6 +1,6 @@
 import { launcher, type LauncherId } from './catalog';
 import { settleRun, type RunResult } from './economy';
-import { DEG, lerp, tri } from './math';
+import { DEG, clamp, lerp, tri } from './math';
 import { flightMods, isAtRest, stepBody, type Body } from './physics';
 import { isUnlocked, type Progress } from './progress';
 import type { Tuning } from './tuning';
@@ -13,14 +13,19 @@ import type { Tuning } from './tuning';
 export type Phase = 'aim' | 'swing' | 'fly' | 'end';
 
 export interface RunInput {
-  /** A press this step: hit, set the angle, or fire confetti. */
-  readonly act: boolean;
-  /** Held: glide. */
+  /** Aiming: the finger (or key) is down. Putting it down starts the gauge, lifting it launches. */
+  readonly hold: boolean;
+  /** Aiming: the angle the player points at, in degrees, or null to keep the current one. */
+  readonly aimAngle: number | null;
+  /** In flight: a tap that fires confetti. */
+  readonly fire: boolean;
+  /** In flight: held to glide. */
   readonly glide: boolean;
 }
 
 export type RunEvent =
-  | { readonly type: 'angle-set'; readonly angle: number }
+  | { readonly type: 'aim-start' }
+  | { readonly type: 'aim-cancel' }
   | { readonly type: 'swing'; readonly launcher: LauncherId }
   | { readonly type: 'launch'; readonly launcher: LauncherId; readonly speed: number; readonly perfect: boolean }
   | { readonly type: 'bounce'; readonly speed: number; readonly hard: boolean }
@@ -32,13 +37,13 @@ export type RunEvent =
 export interface Run {
   phase: Phase;
   readonly launcher: LauncherId;
-  /** 0: waiting for the first press. 1: angle set, waiting for the power press (golf, cannon). */
-  aimStep: 0 | 1;
-  /** Time since the current gauge started moving. */
+  /** Aiming: the finger is down and the gauge is running. */
+  holding: boolean;
+  /** Time since the finger went down. */
   gaugeT: number;
-  /** Launch angle in degrees, once set. */
+  /** Launch angle in degrees. */
   angle: number;
-  /** Gauge value 0..1 at the press. */
+  /** Gauge value 0..1 when the finger was lifted. */
   power: number;
   perfect: boolean;
   swingT: number;
@@ -59,9 +64,9 @@ export function createRun(p: Progress, t: Tuning): Run {
   return {
     phase: 'aim',
     launcher: id,
-    aimStep: 0,
+    holding: false,
     gaugeT: 0,
-    angle: t.batAngle,
+    angle: t.startAngle,
     power: 0,
     perfect: false,
     swingT: 0,
@@ -78,11 +83,8 @@ export function createRun(p: Progress, t: Tuning): Run {
   };
 }
 
-/** The power gauge right now, 0..1. */
-export const gaugeNow = (r: Run, t: Tuning): number => tri(r.gaugeT / (t.gaugePeriod / 2));
-/** The angle needle right now, in degrees. */
-export const needleNow = (r: Run, t: Tuning): number =>
-  lerp(t.angleMin, t.angleMax, tri(r.gaugeT / (t.anglePeriod / 2)));
+/** The power gauge right now, 0..1. Empty until the finger goes down. */
+export const gaugeNow = (r: Run, t: Tuning): number => (r.holding ? tri(r.gaugeT / (t.gaugePeriod / 2)) : 0);
 
 export interface LaunchVelocity {
   readonly vx: number;
@@ -114,7 +116,7 @@ export function stepRun(r: Run, dt: number, input: RunInput, p: Progress, t: Tun
       break;
     case 'swing':
       r.swingT += dt;
-      if (r.swingT >= (r.launcher === 'cannon' ? t.cannonDelay : t.swingDelay)) launch(r, p, t, events);
+      if (r.swingT >= t.swingDelay) launch(r, p, t, events);
       break;
     case 'fly':
       stepFly(r, dt, input, p, t, events);
@@ -126,17 +128,27 @@ export function stepRun(r: Run, dt: number, input: RunInput, p: Progress, t: Tun
 }
 
 function stepAim(r: Run, dt: number, input: RunInput, t: Tuning, events: RunEvent[]): void {
-  r.gaugeT += dt;
-  if (!input.act) return;
-  if (launcher(r.launcher).aimsAngle && r.aimStep === 0) {
-    r.angle = needleNow(r, t);
-    r.aimStep = 1;
+  if (input.aimAngle !== null) r.angle = clamp(input.aimAngle, t.angleMin, t.angleMax);
+  if (input.hold && !r.holding) {
+    r.holding = true;
     r.gaugeT = 0;
-    events.push({ type: 'angle-set', angle: r.angle });
+    events.push({ type: 'aim-start' });
+    return;
+  }
+  if (!r.holding) return;
+  if (input.hold) {
+    r.gaugeT += dt;
+    return;
+  }
+  // The finger is lifted: launch with the gauge where it is, unless the touch was too short.
+  if (r.gaugeT < t.minHold) {
+    r.holding = false;
+    r.gaugeT = 0;
+    events.push({ type: 'aim-cancel' });
     return;
   }
   r.power = gaugeNow(r, t);
-  if (r.launcher === 'bat') r.angle = t.batAngle + (r.power - 0.5) * t.batAngleSpread;
+  r.holding = false;
   r.phase = 'swing';
   r.swingT = 0;
   events.push({ type: 'swing', launcher: r.launcher });
@@ -147,17 +159,13 @@ function launch(r: Run, p: Progress, t: Tuning, events: RunEvent[]): void {
   r.perfect = v.perfect;
   r.body.vx = v.vx;
   r.body.vy = v.vy;
-  if (r.launcher === 'cannon') {
-    r.body.x = 1.5;
-    r.body.y = 2.2;
-  }
   r.phase = 'fly';
   events.push({ type: 'launch', launcher: r.launcher, speed: v.speed, perfect: v.perfect });
 }
 
 function stepFly(r: Run, dt: number, input: RunInput, p: Progress, t: Tuning, events: RunEvent[]): void {
   const b = r.body;
-  if (input.act) {
+  if (input.fire) {
     if (r.charges > 0) {
       r.charges--;
       b.vx += t.chargeKickX;

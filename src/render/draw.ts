@@ -1,7 +1,7 @@
 import { launcher } from '../core/catalog';
 import { clamp } from '../core/math';
 import type { Progress } from '../core/progress';
-import { gaugeNow, needleNow, type Run } from '../core/run';
+import { gaugeNow, type Run } from '../core/run';
 import type { Tuning } from '../core/tuning';
 import { GROUND_Y, visibleRange, worldToScreen, type Camera } from './camera';
 import { C, mix } from './palette';
@@ -143,14 +143,14 @@ function flag(ctx: CanvasRenderingContext2D, x: number, y: number): void {
   text(ctx, 'RECORD', x + 4, y - 102, 14, C.white, C.ink);
 }
 
-/** Stand-in for the batter, golfer and cannon until the real figures are drawn. */
+/** Stand-in for the batter and the golfer until the real figures are drawn. */
 function launcherPlaceholder(ctx: CanvasRenderingContext2D, v: View, x: number, y: number): void {
   const s = v.cam.scale / 12;
   ctx.save();
   ctx.translate(x - 30 * s, y);
   ctx.scale(s, s);
   roundRect(ctx, -22, -70, 44, 70, 14);
-  ctx.fillStyle = v.run.launcher === 'cannon' ? '#3d6fd6' : '#5a7bd0';
+  ctx.fillStyle = '#5a7bd0';
   ctx.fill();
   ctx.lineWidth = 3;
   ctx.strokeStyle = C.ink;
@@ -233,41 +233,56 @@ function drawHud(ctx: CanvasRenderingContext2D, v: View): void {
 }
 
 function drawAim(ctx: CanvasRenderingContext2D, v: View): void {
-  const { run, tuning } = v;
-  const aimsAngle = launcher(run.launcher).aimsAngle;
-  const choosingAngle = aimsAngle && run.aimStep === 0;
-  const gx = 90;
+  const { run, tuning, cam } = v;
+
+  // the aim arrow, from the stuntman, longer as the gauge fills
+  const q = run.phase === 'aim' ? gaugeNow(run, tuning) : run.power;
+  const [sx, sy] = worldToScreen(cam, run.body.x, run.body.y);
+  const ox = sx;
+  const oy = sy - 24;
+  const a = (run.angle * Math.PI) / 180;
+  const len = 90 + 80 * q;
+  const tipX = ox + Math.cos(a) * len;
+  const tipY = oy - Math.sin(a) * len;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = C.ink;
+  ctx.lineWidth = 12;
+  line(ctx, ox + Math.cos(a) * 30, oy - Math.sin(a) * 30, tipX, tipY);
+  ctx.strokeStyle = q >= tuning.sweetSpot ? C.mustard : C.white;
+  ctx.lineWidth = 6;
+  line(ctx, ox + Math.cos(a) * 30, oy - Math.sin(a) * 30, tipX, tipY);
+  ctx.lineCap = 'butt';
+  ctx.beginPath();
+  ctx.moveTo(tipX + Math.cos(a) * 18, tipY - Math.sin(a) * 18);
+  ctx.lineTo(tipX + Math.cos(a + 2.4) * 16, tipY - Math.sin(a + 2.4) * 16);
+  ctx.lineTo(tipX + Math.cos(a - 2.4) * 16, tipY - Math.sin(a - 2.4) * 16);
+  ctx.closePath();
+  ctx.fillStyle = q >= tuning.sweetSpot ? C.mustard : C.white;
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = C.ink;
+  ctx.stroke();
+  text(ctx, `${Math.round(run.angle)}°`, tipX + Math.cos(a) * 44, tipY - Math.sin(a) * 44, 20, C.white, C.ink);
+
+  // the power gauge, on the left
+  const gx = 60;
   const gy = 180;
   const gh = 300;
-
-  if (choosingAngle) {
-    const a = run.phase === 'aim' ? needleNow(run, tuning) : run.angle;
-    const cx = 160;
-    const cy = GROUND_Y - 40;
-    ctx.strokeStyle = C.ink;
-    ctx.lineWidth = 6;
-    const r = (a * Math.PI) / 180;
-    line(ctx, cx, cy, cx + Math.cos(r) * 120, cy - Math.sin(r) * 120);
-    ctx.strokeStyle = C.mustard;
-    ctx.lineWidth = 3;
-    line(ctx, cx, cy, cx + Math.cos(r) * 120, cy - Math.sin(r) * 120);
-    text(ctx, "Clique pour fixer l'angle !", W / 2, 160, 28, C.white, C.ink);
-    return;
-  }
-
-  const q = run.phase === 'aim' ? gaugeNow(run, tuning) : run.power;
-  roundRect(ctx, gx, gy, 36, gh, 8);
+  roundRect(ctx, gx, gy, 40, gh, 10);
   ctx.fillStyle = 'rgba(27, 22, 38, 0.35)';
   ctx.fill();
   ctx.lineWidth = 3;
   ctx.strokeStyle = C.ink;
   ctx.stroke();
   ctx.fillStyle = 'rgba(242, 182, 50, 0.5)';
-  ctx.fillRect(gx + 3, gy + 3, 30, (gh - 6) * (1 - tuning.sweetSpot));
+  ctx.fillRect(gx + 3, gy + 3, 34, (gh - 6) * (1 - tuning.sweetSpot));
   const fill = (gh - 6) * q;
   ctx.fillStyle = q >= tuning.sweetSpot ? C.mustard : C.cherry;
-  ctx.fillRect(gx + 3, gy + gh - 3 - fill, 30, fill);
-  text(ctx, aimsAngle ? 'Clique pour la puissance !' : 'Clique au bon moment !', W / 2, 160, 28, C.white, C.ink);
+  ctx.fillRect(gx + 3, gy + gh - 3 - fill, 34, fill);
+  text(ctx, 'FORCE', gx + 20, gy + gh + 22, 16, C.white, C.ink);
+
+  const hint = run.holding ? 'Vise avec ton doigt, relâche pour frapper !' : 'Pose ton doigt et vise !';
+  text(ctx, hint, W / 2, 160, 28, C.white, C.ink);
 }
 
 function drawEndCard(ctx: CanvasRenderingContext2D, v: View): void {

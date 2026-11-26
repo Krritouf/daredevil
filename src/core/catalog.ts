@@ -19,7 +19,7 @@ export const UPGRADES: readonly Upgrade[] = [
   { id: 'glider', name: 'Parachute-planeur', desc: '+temps de vol plané', basePrice: (t) => t.gliderPrice },
 ];
 
-export const LAUNCHER_IDS = ['bat', 'golf', 'cannon'] as const;
+export const LAUNCHER_IDS = ['bat', 'golf'] as const;
 export type LauncherId = (typeof LAUNCHER_IDS)[number];
 
 export interface Launcher {
@@ -29,14 +29,11 @@ export interface Launcher {
   readonly unlockAt: (t: Tuning) => number;
   /** Speed (m/s) at a full gauge, before upgrades. */
   readonly speed: (t: Tuning) => number;
-  /** true: a first press sets the angle, a second the power. false: one press, timing only. */
-  readonly aimsAngle: boolean;
 }
 
 export const LAUNCHERS: readonly Launcher[] = [
-  { id: 'bat', name: 'Batte', unlockAt: () => 0, speed: (t) => t.batSpeed, aimsAngle: false },
-  { id: 'golf', name: 'Club de golf', unlockAt: (t) => t.golfUnlock, speed: (t) => t.golfSpeed, aimsAngle: true },
-  { id: 'cannon', name: 'Canon', unlockAt: (t) => t.cannonUnlock, speed: (t) => t.cannonSpeed, aimsAngle: true },
+  { id: 'bat', name: 'Batte', unlockAt: () => 0, speed: (t) => t.batSpeed },
+  { id: 'golf', name: 'Club de golf', unlockAt: (t) => t.golfUnlock, speed: (t) => t.golfSpeed },
 ];
 
 export function launcher(id: LauncherId): Launcher {
