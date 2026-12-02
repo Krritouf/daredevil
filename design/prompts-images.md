@@ -9,7 +9,8 @@ français.
 style choisi, sinon les images ne se ressembleront pas entre elles.
 
 **Le bloc de style.** Une fois le style choisi, colle ce bloc à la fin de chaque prompt. C'est lui
-qui garde toutes les images cohérentes. Je mettrai le bloc à jour avec la direction retenue.
+qui garde toutes les images cohérentes. Le style C (papier découpé) a été retenu et le bloc est
+déjà intégré aux prompts des étapes 2 à 6.
 
 **Selon le générateur :**
 - **Midjourney :** ajoute `--ar` (le format est indiqué pour chaque prompt) et `--style raw`. Dès
@@ -85,9 +86,25 @@ Quand tu me montres les résultats, dis-moi aussi ce qui te plaît ou te dépla�
 
 ## Étape 2 : le cascadeur (une fois le style choisi)
 
-Remplace `[STYLE]` par le bloc de style retenu. Par exemple, pour A : « 1930s rubber-hose
-animation style reinterpreted with a modern bright palette, thick black ink outlines, flat colors
-with one soft shadow tone ».
+**Style retenu : C, papier découpé.** Le bloc de style est déjà intégré à tous les prompts
+ci-dessous, tu peux les copier tels quels :
+
+```
+Cut-paper collage style, visible paper textures and slightly rough cut edges, layered flat shapes
+with subtle drop shadows between layers, warm sunny palette, whimsical children's book
+illustration feel, bold simple shapes readable at small size
+```
+
+J'ai ajouté « bold simple shapes readable at small size » à la piste C d'origine, pour que ça
+reste lisible sur téléphone.
+
+**Attention au fond blanc :** le casque et les gants sont en papier blanc, ils risquent de se
+confondre avec le fond. Avec ChatGPT, demande un fond transparent. Ailleurs, si les bords
+blancs se perdent, remplace « plain flat white background » par « plain flat light blue
+background ».
+
+**Garde la même référence :** dès que la fiche personnage (2.1) te plaît, utilise-la comme
+référence de style et de personnage pour toutes les images suivantes.
 
 ### 2.1 Fiche personnage (référence pour tout le reste)
 
@@ -96,7 +113,7 @@ Character turnaround sheet of a cocky cartoon stuntman: front view, side view fa
 three-quarter view, full body, neutral standing pose with a confident grin. Red jumpsuit with a
 white chest stripe and a star belt buckle, white open-face helmet with a red stripe and a gold
 star, chin strap, white cartoon gloves, dark boots. Round, squashable body, short legs, expressive
-face. [STYLE]. Plain flat white background, evenly spaced, no text, no ground shadow
+face. Cut-paper collage style, visible paper textures and slightly rough cut edges, layered flat shapes with subtle drop shadows between layers, warm sunny palette, whimsical children's book illustration feel, bold simple shapes readable at small size. Plain flat white background, evenly spaced, no text, no ground shadow
 ```
 Format : `--ar 16:9`
 
@@ -109,7 +126,7 @@ prompts suivants.
 Expression sheet of the same cartoon stuntman's head with his white star helmet, 9 expressions in
 a 3x3 grid: confident grin, terrified scream, dizzy with spiral eyes, pain with clenched teeth and
 one eye shut, ecstatic joy, groaning with a bump on the head, smug wink, surprised gasp, knocked
-out with tongue out. Side view facing right for all. [STYLE]. Plain flat white background, no
+out with tongue out. Side view facing right for all. Cut-paper collage style, visible paper textures and slightly rough cut edges, layered flat shapes with subtle drop shadows between layers, warm sunny palette, whimsical children's book illustration feel, bold simple shapes readable at small size. Plain flat white background, no
 text
 ```
 Format : `--ar 1:1`
@@ -133,7 +150,7 @@ Format : `--ar 1:1`
 Gabarit à utiliser pour chaque pose :
 ```
 The same cartoon stuntman (red jumpsuit, white star helmet, white gloves), [POSE]. Full body,
-clear readable silhouette for a small phone screen. [STYLE]. Plain flat white background, no
+clear readable silhouette for a small phone screen. Cut-paper collage style, visible paper textures and slightly rough cut edges, layered flat shapes with subtle drop shadows between layers, warm sunny palette, whimsical children's book illustration feel, bold simple shapes readable at small size. Plain flat white background, no
 text, no ground shadow
 ```
 Format : `--ar 1:1`
@@ -149,7 +166,7 @@ Game sprite sheet of the same cartoon stuntman split into separate body parts fo
 animation, laid out flat and spaced apart, not overlapping: head with helmet (side view facing
 right), torso, upper arm, forearm, gloved hand open, gloved hand fist, thigh, lower leg, boot,
 and 4 alternative mouths and 4 alternative eyes. Each part complete with rounded joint ends.
-[STYLE]. Plain flat white background, no text, no shadows
+Cut-paper collage style, visible paper textures and slightly rough cut edges, layered flat shapes with subtle drop shadows between layers, warm sunny palette, whimsical children's book illustration feel, bold simple shapes readable at small size. Plain flat white background, no text, no shadows
 ```
 Format : `--ar 1:1`
 
@@ -166,11 +183,11 @@ simples tubes, faciles à faire en code.
 ```
 Side view facing right of a stocky cartoon baseball batter in a blue cap and striped shirt,
 holding a wooden baseball bat over his shoulder, ready to swing, determined grin. Full body.
-[STYLE]. Plain flat white background, no text, no ground shadow
+Cut-paper collage style, visible paper textures and slightly rough cut edges, layered flat shapes with subtle drop shadows between layers, warm sunny palette, whimsical children's book illustration feel, bold simple shapes readable at small size. Plain flat white background, no text, no ground shadow
 ```
 ```
 Side view facing right of a thin cartoon golfer in a flat cap and a diamond-pattern sweater,
-holding a long golf club in a backswing pose, focused face. Full body. [STYLE]. Plain flat white
+holding a long golf club in a backswing pose, focused face. Full body. Cut-paper collage style, visible paper textures and slightly rough cut edges, layered flat shapes with subtle drop shadows between layers, warm sunny palette, whimsical children's book illustration feel, bold simple shapes readable at small size. Plain flat white
 background, no text, no ground shadow
 ```
 Format : `--ar 1:1`. Pour chacun, fais aussi la version « coup porté » (`follow-through pose
@@ -182,7 +199,7 @@ Ce sont des pistes, on n'a pas encore fixé la liste. Un prompt par objet :
 
 ```
 A [OBJET] as a game item icon, side view, chunky exaggerated proportions, readable at small
-size. [STYLE]. Plain flat white background, no text
+size. Cut-paper collage style, visible paper textures and slightly rough cut edges, layered flat shapes with subtle drop shadows between layers, warm sunny palette, whimsical children's book illustration feel, bold simple shapes readable at small size. Plain flat white background, no text
 ```
 Format : `--ar 1:1`. Pistes pour `[OBJET]` :
 - `wooden baseball bat`
@@ -207,7 +224,7 @@ en code d'après tes images.
 Wide side-scrolling game background, sunny countryside with rolling green hills, a dirt road,
 wooden fences, distant trees, fluffy clouds, a funfair with a big wheel and striped tents far on
 the horizon. Pale blue sky. Layered for parallax: far hills desaturated, near grass bright
-apple green. [STYLE], softer and less saturated than the characters so they stand out. No
+apple green. Cut-paper collage style, visible paper textures and slightly rough cut edges, layered flat shapes with subtle drop shadows between layers, warm sunny palette, whimsical children's book illustration feel, bold simple shapes readable at small size, softer and less saturated than the characters so they stand out. No
 characters, no text
 ```
 Format : `--ar 21:9`
@@ -221,7 +238,7 @@ Reprends le prompt 4.1 en remplaçant « Pale blue sky » par
 
 ```
 Side view of a colorful funfair entrance: a big arch with light bulbs and an empty banner, a
-Ferris wheel, striped circus tents, bunting flags, balloons. [STYLE]. Plain flat white
+Ferris wheel, striped circus tents, bunting flags, balloons. Cut-paper collage style, visible paper textures and slightly rough cut edges, layered flat shapes with subtle drop shadows between layers, warm sunny palette, whimsical children's book illustration feel, bold simple shapes readable at small size. Plain flat white
 background, no text, no characters
 ```
 Format : `--ar 16:9`
@@ -229,7 +246,7 @@ Format : `--ar 16:9`
 ### 4.4 Panneau de distance
 
 ```
-A rustic wooden signpost with a blank rectangular board, side view, cartoon. [STYLE]. Plain flat
+A rustic wooden signpost with a blank rectangular board, side view, cartoon. Cut-paper collage style, visible paper textures and slightly rough cut edges, layered flat shapes with subtle drop shadows between layers, warm sunny palette, whimsical children's book illustration feel, bold simple shapes readable at small size. Plain flat
 white background, no text
 ```
 Format : `--ar 1:1`
@@ -240,7 +257,7 @@ Format : `--ar 1:1`
 
 Un prompt par objet, avec le gabarit :
 ```
-A cartoon [OBJET] as a 2D game object, side view, chunky and readable at small size. [STYLE].
+A cartoon [OBJET] as a 2D game object, side view, chunky and readable at small size. Cut-paper collage style, visible paper textures and slightly rough cut edges, layered flat shapes with subtle drop shadows between layers, warm sunny palette, whimsical children's book illustration feel, bold simple shapes readable at small size.
 Plain flat white background, no text, no ground shadow
 ```
 Format : `--ar 1:1`
@@ -261,7 +278,7 @@ Format : `--ar 1:1`
 ```
 Set of 6 game shop icons in a row, same size, each on a round badge: a muscular flexed arm, a
 confetti blaster gun, a helmet with a spring on top, a red superhero-style cape, a horseshoe
-magnet attracting coins, a small striped parachute-glider. [STYLE]. Plain flat white background,
+magnet attracting coins, a small striped parachute-glider. Cut-paper collage style, visible paper textures and slightly rough cut edges, layered flat shapes with subtle drop shadows between layers, warm sunny palette, whimsical children's book illustration feel, bold simple shapes readable at small size. Plain flat white background,
 no text
 ```
 Format : `--ar 3:1`
@@ -270,6 +287,6 @@ Format : `--ar 3:1`
 
 ## Ensuite
 
-Montre-moi d'abord les résultats de l'étape 1, et on choisit la direction ensemble. Je mettrai
-alors à jour le bloc `[STYLE]` dans ce fichier, puis tu pourras enchaîner sur les étapes
-suivantes.
+Style C choisi. Commence par la fiche personnage (2.1) et montre-la-moi avant d'enchaîner : c'est
+elle qui servira de référence pour tout le reste. Dépose les images dans `design/art/brut/` et
+je m'occupe du détourage, du découpage et de l'animation.
